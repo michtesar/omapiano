@@ -4,14 +4,14 @@
 
 ## Where things are
 
-The sound engine is plain C++ and knows nothing about Qt:
+The sound engine is C++ around FluidSynth and knows nothing about Qt:
 
 | File | What it does |
 |---|---|
-| `src/engine` | voices, mixing, and the queues that bring notes in |
-| `src/modalvoice` | struck and plucked instruments |
-| `src/wavevoice`, `src/wavebank` | bowed and blown instruments, and their waveforms |
-| `src/effects` | reverb, sympathetic strings, tremolo, rotary speaker, limiter |
+| `src/engine` | loads and plays the recordings, mixes, and holds the queues that bring notes in |
+| `src/effects` | reverb, rotary speaker, limiter |
+| `src/sounds.h` | where the recordings are on disk |
+| `tools/slim-piano.cpp` | shrinks the downloaded piano; `bin/get-piano` runs it |
 
 The rest is Qt Quick:
 
@@ -42,7 +42,9 @@ build/omapiano-render brass.wav 7 0.8 60+64+67:2 72:1
 
 The first number is the instrument, counted from 0 in the order on screen, and the second is how hard the notes are played, from 0 to 1. Add `--dry` before the notes to leave out the reverb, or `--pedal` to hold the pedal. `--bench` prints how much processor time each instrument takes.
 
-The engine tests check that every instrument is in tune, gets louder when played harder, stays within full scale and falls silent after the keys come up. They can't tell whether it sounds good, so listen to what you change.
+The programs and levels of the ten instruments are in the table at the top of `src/engine.cpp`. Set `OMAPIANO_PIANO` or `OMAPIANO_SOUNDFONT` to the path of another SF2 file to try it.
+
+The engine tests need `soundfont-fluid`. They check that each instrument sounds all the way up the keyboard, is in tune, gets louder when played harder, stays within full scale and falls silent after the keys come up. They can't tell whether it sounds good, so listen to what you change.
 
 ## Translations
 

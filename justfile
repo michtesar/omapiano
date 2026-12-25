@@ -33,16 +33,21 @@ render file instrument velocity +notes: build
 look theme="" language="en": build
     omarchy agent look app {{ if theme == "" { "" } else { "--theme " + quote(theme) } }} --language {{ quote(language) }} --out build/look.png -- build/omapiano
 
+# Download the grand piano (296 MB) unless it is there already
+piano: build
+    bin/get-piano
+
 # Install Omapiano into the app launcher, or update it
-install: build
+install: piano
     cmake --install build --prefix {{ quote(prefix) }}
 
-# Uninstall Omapiano; recordings and settings stay
+# Uninstall Omapiano and its piano; your recordings and settings stay
 uninstall:
     rm -f {{ quote(prefix / "bin/omapiano") }}
     rm -f {{ quote(prefix / "share/applications/omapiano.desktop") }}
     rm -f {{ quote(prefix / "share/icons/hicolor/scalable/apps/omapiano.svg") }}
     rm -f {{ quote(prefix / "share/licenses/omapiano/LICENSE") }}
+    rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/omapiano/piano.sf2"
 
 # Delete build/
 clean:

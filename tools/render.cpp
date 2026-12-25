@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "engine.h"
+#include "sounds.h"
 
 namespace {
 
@@ -22,15 +23,29 @@ double seconds() {
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+bool load(Engine &engine) {
+    const Engine::Loaded loaded = engine.load(sounds::grand(), sounds::others());
+    if (!loaded.grand)
+        std::fprintf(stderr, "no concert piano at %s; run bin/get-piano\n", sounds::grand().c_str());
+    if (!loaded.others)
+        std::fprintf(stderr, "no soundfont at %s; install soundfont-fluid\n", sounds::others().c_str());
+    return loaded.others || loaded.grand;
+}
+
 int bench() {
     double start = seconds();
-    { Engine engine; }
-    std::printf("starting up       %6.1f ms\n\n", 1000 * (seconds() - start));
+    {
+        Engine engine;
+        if (!load(engine))
+            return 1;
+    }
+    std::printf("loading           %6.1f ms\n\n", 1000 * (seconds() - start));
     std::printf("%-16s %12s %12s %14s\n", "", "10 notes", "48 notes", "worst 2.7 ms");
     for (int which = 0; which < kInstruments; ++which) {
         double share[2], worst = 0;
         for (int round = 0; round < 2; ++round) {
             Engine engine;
+            load(engine);
             engine.post(Engine::Window, {SoundEvent::Select, 0, float(which)});
             if (which != int(Instrument::Organ))
                 engine.post(Engine::Window, {SoundEvent::Pedal, 0, 1.f});
@@ -64,6 +79,8 @@ int main(int argc, char **argv) {
         return 1;
     }
     Engine engine;
+    if (!load(engine))
+        return 1;
     engine.post(Engine::Window, {SoundEvent::Select, 0, float(std::atoi(argv[2]))});
     const float velocity = float(std::atof(argv[3]));
     std::vector<float> audio;

@@ -37,6 +37,10 @@ ApplicationWindow {
     // Quiet text that still reads on the theme's background.
     readonly property color soft: mix(theme.background, theme.foreground, .68)
     readonly property color line: mix(theme.background, theme.foreground, .14)
+    // 0 loading, 1 everything, 2 no concert piano, 3 nothing but it, 4 nothing.
+    readonly property bool silent: backend.sounds === 4 || (backend.sounds === 3 && backend.instrument !== 0)
+    readonly property string missing: backend.sounds === 2 ? qsTr("The concert piano isn't installed, so a simpler one plays. Run bin/get-piano to add it.")
+                                    : silent ? qsTr("This instrument has no recordings. Install the package soundfont-fluid.") : ""
     property string notice: ""
     property bool played: false
 
@@ -44,6 +48,9 @@ ApplicationWindow {
         return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1)
     }
 
+    function toggleFullScreen() {
+        visibility = visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen
+    }
     // Perceived brightness, 0 to 1.
     function brightness(c: color): real { return .299 * c.r + .587 * c.g + .114 * c.b }
 
@@ -64,7 +71,7 @@ ApplicationWindow {
     Shortcut { sequence: "Escape"; enabled: !help.opened; onActivated: backend.silence() }
     Shortcut {
         sequence: "F11"
-        onActivated: win.visibility = win.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen
+        onActivated: win.toggleFullScreen()
     }
 
     Binding { target: backend.typing; property: "listening"; value: !help.visible }
@@ -88,15 +95,14 @@ ApplicationWindow {
             id: strip
             objectName: "strip"
             anchors { top: parent.top; left: parent.left; right: parent.right }
-            height: 56
+            height: 68
         }
 
         Controls {
             id: controls
             objectName: "controls"
             anchors { top: strip.bottom; left: parent.left; right: parent.right }
-            height: 48
-            onHelpRequested: help.open()
+            height: 72
         }
 
         // The air above the keys, where notes rise and the chord is named.
@@ -134,13 +140,13 @@ ApplicationWindow {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 lineHeight: 1.3
-                font.pixelSize: 15
-                color: backend.soundError ? theme.colors.red : win.soft
+                font.pixelSize: 18
+                color: backend.soundError || backend.sounds >= 3 ? theme.colors.red : win.soft
                 visible: opacity > 0
-                opacity: backend.soundError || !win.played ? 1 : 0
+                opacity: backend.soundError || win.silent || !win.played ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 200 } }
                 text: backend.soundError ? qsTr("No sound: %1. Trying again.").arg(backend.soundError)
-                                         : qsTr("Touch the keys, or play the two rows of letters on your keyboard.")
+                    : win.missing !== "" ? win.missing : qsTr("Play with your fingers. The nearer the front edge, the louder.")
             }
 
             Label {
@@ -166,7 +172,7 @@ ApplicationWindow {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             // A real white key is about six times as long as it is wide, which
             // is more than most windows have room for.
-            height: Math.round(Math.max(150, Math.min(win.height * .43, width / backend.keys.whites * 6)))
+            height: Math.round(Math.max(170, Math.min((win.height - 140) * .62, width / backend.keys.whites * 5)))
         }
     }
 

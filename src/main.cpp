@@ -1,4 +1,4 @@
-// omapiano: a piano, and nine other instruments, for the Omarchy desktop.
+// omapiano: a piano, and nine other instruments, for touchscreens on Omarchy.
 
 #include <QGuiApplication>
 #include <QIcon>
@@ -13,9 +13,11 @@
 
 #include <cstdio>
 #include <cstring>
+#include <thread>
 
 #include "audiooutput.h"
 #include "backend.h"
+#include "sounds.h"
 #include "theme.h"
 #include "touchsurface.h"
 #include "translator.h"
@@ -94,7 +96,15 @@ int main(int argc, char *argv[]) {
         return 1;
     engine.rootObjects().constFirst()->installEventFilter(backend.typing());
 
-    if (!looking) {
+    // Half a second of reading, during which the window is already up.
+    std::thread reading;
+    if (looking) {
+        backend.setSounds({true, true});
+    } else {
+        reading = std::thread([&sound, &backend] {
+            const Engine::Loaded loaded = sound.load(sounds::grand(), sounds::others());
+            QMetaObject::invokeMethod(&backend, [&backend, loaded] { backend.setSounds(loaded); }, Qt::QueuedConnection);
+        });
         output.start();
         midi.start();
         QObject::connect(&app, &QGuiApplication::applicationStateChanged, &output, [&output](Qt::ApplicationState state) {
@@ -141,5 +151,8 @@ int main(int argc, char *argv[]) {
         });
     }
 
-    return app.exec();
+    const int code = app.exec();
+    if (reading.joinable())
+        reading.join();
+    return code;
 }

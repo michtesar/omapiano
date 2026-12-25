@@ -2,13 +2,13 @@
 
 #include <atomic>
 #include <cstdint>
-#include <memory>
+#include <string>
 
 #include "effects.h"
 #include "instruments.h"
-#include "modalvoice.h"
-#include "wavebank.h"
-#include "wavevoice.h"
+
+typedef struct _fluid_synth_t fluid_synth_t;
+typedef struct _fluid_hashtable_t fluid_settings_t;
 
 // A queue between exactly one writing and one reading thread. Neither ever
 // waits for the other.
@@ -47,13 +47,26 @@ struct SoundEvent {
     float value = 0;
 };
 
-// Turns notes into sound. The window and the MIDI thread post events, the
-// audio thread calls render(), which takes no locks and allocates nothing.
+// Turns notes into sound by playing recordings of real instruments through
+// FluidSynth, then adds the room. The window and the MIDI thread post events;
+// the audio thread calls render().
 class Engine {
 public:
     enum Source { Window, Midi };
+    struct Loaded {
+        bool grand = false;  // the recorded concert piano
+        bool others = false; // the General MIDI set the rest come from
+    };
 
-    Engine();
+    Engine() = default;
+    ~Engine();
+    Engine(const Engine &) = delete;
+    Engine &operator=(const Engine &) = delete;
+
+    // Reads the recordings, which takes a moment. Call once, from any thread;
+    // render() gives silence until it is done.
+    Loaded load(const std::string &grand, const std::string &others);
+
     void post(Source source, const SoundEvent &event);
 
     // Fills interleaved stereo at dsp::kRate.
@@ -63,53 +76,30 @@ public:
     bool resting() const { return m_resting.load(std::memory_order_relaxed) && m_pipes[0].empty() && m_pipes[1].empty(); }
     int voices() const { return m_sounding.load(std::memory_order_relaxed); }
 
-    static bool sustained(Instrument i) {
-        return i == Instrument::Organ || i == Instrument::Strings || i == Instrument::Brass || i == Instrument::Flute;
-    }
-
 private:
-    static constexpr int kVoices = 64;
-    // Past this many, the faintest are faded out to make room.
-    static constexpr int kComfortable = 48;
-
-    struct Voice {
-        enum State : uint8_t { Free, Held, Pedalled, Released, Leaving } state = Free;
-        Instrument instrument = Instrument::Piano;
-        uint8_t note = 0;
-        uint32_t born = 0;
-        float fade = 1;
-        ModalVoice modal;
-        WaveVoice wave;
-
-        void release(float haste = 1.f) { sustained(instrument) ? wave.release(haste) : modal.release(haste); }
-        float level() const { return sustained(instrument) ? wave.level() : modal.level(); }
-    };
-
     void handle(const SoundEvent &event);
-    void noteOn(int note, float velocity);
-    void noteOff(int note);
     void renderBlock();
 
-    WaveBank m_bank;
-    std::unique_ptr<Voice[]> m_voices;
+    fluid_settings_t *m_settings = nullptr;
+    fluid_synth_t *m_owned = nullptr;
+    std::atomic<fluid_synth_t *> m_ready{nullptr}; // m_owned, once it can be played
+    fluid_synth_t *m_synth = nullptr;              // the audio thread's copy
     Pipe<SoundEvent, 1024> m_pipes[2];
 
     Reverb m_reverb;
-    SympatheticStrings m_strings;
-    Tremolo m_stage{4.4f, .30f, .5f}, m_discs{5.4f, .42f, .12f};
     RotaryCabinet m_cabinet;
     Limiter m_limiter;
 
-    Instrument m_instrument = Instrument::Piano;
-    bool m_pedal = false;
+    int m_instrument = 0;
+    bool m_held[kInstruments][128] = {};
+    bool m_pedal = false, m_cut = false;
     float m_volume = .8f, m_volumeNow = .8f, m_room = .5f, m_roomNow = .5f;
-    uint32_t m_clock = 0;
-    dsp::Random m_random;
-    // How many blocks each instrument's own effect still has something to say.
-    int m_tail[kInstruments] = {};
+    int m_organTail = 0;
 
+    // One stereo pair for each instrument.
+    alignas(32) float m_buffers[kInstruments * 2][dsp::kBlock];
     alignas(32) float m_left[dsp::kBlock], m_right[dsp::kBlock];
-    int m_ready = 0; // samples of the last block not handed out yet
+    int m_waiting = 0; // samples of the last block not handed out yet
     std::atomic<bool> m_resting{true};
     std::atomic<int> m_sounding{0};
 };

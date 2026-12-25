@@ -7,45 +7,15 @@
 namespace dsp {
 
 constexpr int kRate = 48000;
-// Everything is computed in blocks this long (0.67 ms). Envelopes, vibrato and
-// incoming notes move once per block, the audio inside it is a tight loop.
-constexpr int kBlock = 32;
+// Everything is computed in blocks this long (1.3 ms), which is also
+// FluidSynth's own step. Incoming notes are heard once per block.
+constexpr int kBlock = 64;
 constexpr float kTau = 6.283185307179586f;
 
-// The hot loops are compiled twice, for any x86-64 and for AVX2 with FMA, and
-// the loader picks one when the program starts.
-#if defined(__x86_64__) && defined(__GNUC__) && !defined(__clang__)
-#define OMAPIANO_HOT __attribute__((target_clones("arch=x86-64-v3", "default")))
-#else
-#define OMAPIANO_HOT
-#endif
-
-typedef float v8 __attribute__((vector_size(32), may_alias));
-
-inline float noteFrequency(float note) { return 440.f * std::exp2((note - 69.f) / 12.f); }
-inline float cents(float c) { return std::exp2(c / 1200.f); }
-inline float decibels(float db) { return std::pow(10.f, db / 20.f); }
-// How much of a frequency reaches the ear: the deepest fundamentals mostly don't.
-inline float hearing(float f) { return f / std::sqrt(f * f + 110.f * 110.f); }
 inline float clamp(float x, float low, float high) { return x < low ? low : x > high ? high : x; }
 
-// The factor per sample that takes a signal down 60 dB in this many seconds.
-inline float decayPerSample(float t60) { return std::exp(-6.9077553f / (t60 * kRate)); }
 // The share of the way a one-pole smoother goes in one block.
 inline float glidePerBlock(float seconds) { return 1.f - std::exp(-float(kBlock) / (seconds * kRate)); }
-
-// xorshift32: cheap, and repeatable so tests hear the same thing twice.
-struct Random {
-    uint32_t state = 0x9e3779b9;
-    uint32_t bits() {
-        state ^= state << 13;
-        state ^= state >> 17;
-        state ^= state << 5;
-        return state;
-    }
-    float unit() { return float(bits() >> 8) * (1.f / 16777216.f); }
-    float bipolar() { return unit() * 2.f - 1.f; }
-};
 
 // Zavalishin's state variable filter: stable while its frequency moves.
 struct Filter {

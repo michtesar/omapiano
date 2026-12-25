@@ -228,7 +228,7 @@ private slots:
             backend.setOctave(99);
             backend.setSpan(7);
             backend.setVolume(.25);
-            backend.setLetters(false);
+            backend.setLetters(true);
         }
         Backend backend(engine, recorder, dir.filePath("s.conf"), dir.path());
         QCOMPARE(backend.instrument(), 7);
@@ -237,12 +237,12 @@ private slots:
         QCOMPARE(backend.keys()->lowest(), 21);
         QCOMPARE(backend.keys()->highest(), 108);
         QCOMPARE(backend.volume(), .25);
-        QVERIFY(!backend.letters());
+        QVERIFY(backend.letters());
     }
 
     void brokenSettingsAreIgnored() {
         QTemporaryDir dir;
-        QVERIFY(write(dir.filePath("s.conf"), "[General]\ninstrument=-3\noctave=x\nspan=400\nvolume=9\nlayout=a, b\n"));
+        QVERIFY(write(dir.filePath("s.conf"), "[General]\ninstrument=-3\noctave=x\nvolume=9\nlayout=a, b\n[keys]\noctaves=400\n"));
         Engine engine;
         Recorder recorder;
         Backend backend(engine, recorder, dir.filePath("s.conf"), dir.path());
@@ -546,17 +546,17 @@ private slots:
         QVERIFY(QTest::qWaitForWindowActive(window));
         KeysModel &keys = *backend.keys();
 
-        // The lower row starts at C3 and the upper one an octave above it.
+        // The lower row starts at C4 and the upper one an octave above it.
         QTest::keyPress(window, Qt::Key_Z);
         QTest::keyPress(window, Qt::Key_E);
         QTest::keyPress(window, Qt::Key_T);
-        QCOMPARE(keys.held(), (QList<int>{48, 64, 67}));
+        QCOMPARE(keys.held(), (QList<int>{60, 76, 79}));
         auto *chord = item(window->contentItem(), "chord");
         QVERIFY(chord);
         QCOMPARE(chord->property("text").toString(), QString("C"));
         // Moving an octave lets go of the note that was started, not another.
         QTest::keyClick(window, Qt::Key_Up);
-        QCOMPARE(backend.octave(), 4);
+        QCOMPARE(backend.octave(), 5);
         QTest::keyRelease(window, Qt::Key_Z);
         QTest::keyRelease(window, Qt::Key_E);
         QTest::keyRelease(window, Qt::Key_T);
@@ -605,6 +605,12 @@ private slots:
         QTRY_VERIFY(backend.pedal());
         QTest::keyClick(window, Qt::Key_Escape);
         QVERIFY(!backend.pedal());
+        auto *more = item(window->contentItem(), "moreKeys");
+        QVERIFY(more);
+        const QPoint there = more->mapToScene({more->width() / 2, more->height() / 2}).toPoint();
+        QTest::touchEvent(window, screen.get()).press(5, there);
+        QTest::touchEvent(window, screen.get()).release(5, there);
+        QTRY_COMPARE(backend.span(), 3);
 
         // With the shortcuts open the letters don't play.
         auto *help = window->findChild<QObject *>("help");

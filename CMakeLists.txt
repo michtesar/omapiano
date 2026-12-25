@@ -14,14 +14,15 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
 pkg_check_modules(ALSA REQUIRED IMPORTED_TARGET alsa)
 
+pkg_check_modules(FLUIDSYNTH REQUIRED IMPORTED_TARGET fluidsynth)
+
 # The sound engine knows nothing of Qt, so the tools and its tests build fast.
-# No math errno and fused multiply-adds let the compiler vectorize its loops;
-# -ffast-math would also let it drop the guards against denormals and NaN.
-set(engine_sources src/engine.cpp src/effects.cpp src/modalvoice.cpp src/wavevoice.cpp src/wavebank.cpp)
+set(engine_sources src/engine.cpp src/effects.cpp)
 add_library(omapiano_engine STATIC ${engine_sources})
 set_target_properties(omapiano_engine PROPERTIES AUTOMOC OFF)
 target_include_directories(omapiano_engine PUBLIC src)
-target_compile_options(omapiano_engine PRIVATE -O3 -fno-math-errno -ffp-contract=fast -Wall -Wextra)
+target_link_libraries(omapiano_engine PUBLIC PkgConfig::FLUIDSYNTH)
+target_compile_options(omapiano_engine PRIVATE -O3 -Wall -Wextra)
 
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
@@ -45,6 +46,11 @@ target_link_libraries(omapiano PRIVATE omapiano_core)
 add_executable(omapiano-render tools/render.cpp)
 set_target_properties(omapiano-render PROPERTIES AUTOMOC OFF)
 target_link_libraries(omapiano-render PRIVATE omapiano_engine)
+
+# Shrinks the downloaded piano; bin/get-piano runs it.
+add_executable(slim-piano tools/slim-piano.cpp)
+set_target_properties(slim-piano PROPERTIES AUTOMOC OFF)
+target_compile_options(slim-piano PRIVATE -Wall -Wextra)
 
 # The tests load the real Main.qml, so they carry the resources too.
 enable_testing()

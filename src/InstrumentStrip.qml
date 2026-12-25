@@ -40,20 +40,20 @@ Flickable {
                 required property int index
                 required property var modelData
                 readonly property bool current: index === backend.instrument
-                width: label.implicitWidth + 28
+                width: label.implicitWidth + 34
                 height: row.height
 
                 Label {
                     id: label
                     anchors.centerIn: parent
                     text: tab.modelData.name
-                    font.pixelSize: 15
+                    font.pixelSize: 18
                     color: tab.current ? tab.modelData.color : hover.hovered ? theme.foreground : win.soft
                 }
                 Rectangle {
-                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 12 }
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 }
                     width: tab.current ? label.width : 0
-                    height: 2
+                    height: 3
                     color: tab.modelData.color
                     visible: width > 0
                     Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }

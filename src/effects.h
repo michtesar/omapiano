@@ -34,7 +34,7 @@ public:
     Reverb();
     // Adds the hall's answer to `send` to the outputs.
     void render(const float *sendLeft, const float *sendRight, float *left, float *right);
-    bool silent() const { return m_quiet > 3000; } // two seconds of nothing
+    bool silent() const { return m_quiet > 2 * dsp::kRate / dsp::kBlock; } // two seconds of nothing
 
 private:
     std::vector<DelayLine> m_scatter, m_lines;
@@ -42,32 +42,6 @@ private:
     float m_low[8] = {}, m_feedback[8] = {};
     float m_sway = 0, m_rumbleLeft = 0, m_rumbleRight = 0;
     int m_quiet = 1 << 20;
-};
-
-// The other strings of a piano, which answer while the pedal holds the
-// dampers off them.
-class SympatheticStrings {
-public:
-    SympatheticStrings();
-    void render(float *left, float *right, bool pedal);
-
-private:
-    static constexpr int kStrings = 96;
-    alignas(32) float m_re[kStrings] = {}, m_im[kStrings] = {};
-    alignas(32) float m_openCos[kStrings], m_openSin[kStrings], m_shutCos[kStrings], m_shutSin[kStrings];
-    alignas(32) float m_left[kStrings], m_right[kStrings];
-    bool m_awake = false;
-};
-
-// A tremolo that leans from one side to the other, as in a stage piano or the
-// turning discs of a vibraphone.
-class Tremolo {
-public:
-    Tremolo(float rate, float depth, float spread) : m_step(rate / dsp::kRate), m_depth(depth), m_spread(spread) {}
-    void render(float *left, float *right);
-
-private:
-    float m_phase = 0, m_step, m_depth, m_spread;
 };
 
 // The cabinet of an organ: a horn turning for the treble and a drum for the

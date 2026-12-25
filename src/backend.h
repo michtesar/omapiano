@@ -34,8 +34,13 @@ class Backend : public QObject {
     Q_PROPERTY(int recordedSeconds READ recordedSeconds NOTIFY recordedSecondsChanged)
     Q_PROPERTY(QString keyboards READ keyboards NOTIFY keyboardsChanged)
     Q_PROPERTY(QString soundError READ soundError NOTIFY soundErrorChanged)
+    Q_PROPERTY(Sounds sounds READ sounds NOTIFY soundsChanged)
 
 public:
+    // What has been read from the disk so far.
+    enum Sounds { Loading, All, NoGrand, OnlyGrand, None };
+    Q_ENUM(Sounds)
+
     static constexpr int kLowestOctave = 1, kHighestOctave = 5;
     // In octaves. The widest shows all 88 keys.
     static constexpr int kNarrowest = 2, kWidest = 7;
@@ -81,6 +86,8 @@ public:
     void show(const MidiInput::Message &message);
     void setKeyboards(const QStringList &names);
     void setSoundError(const QString &error);
+    Sounds sounds() const { return m_sounds; }
+    void setSounds(const Engine::Loaded &loaded);
     void retranslate();
 
 signals:
@@ -101,6 +108,7 @@ signals:
     void recordedSecondsChanged();
     void keyboardsChanged();
     void soundErrorChanged();
+    void soundsChanged();
 
 private:
     int base() const { return 12 * (m_octave + 1); }
@@ -123,8 +131,9 @@ private:
     ComputerKeyboard m_typing;
     QHash<int, int> m_typed; // step to the note it started, which outlives an octave change
     std::array<int, 128> m_held{};
-    int m_instrument = 0, m_octave = 3, m_span = 4;
-    bool m_pedal = false, m_showLetters = true;
+    int m_instrument = 0, m_octave = 4, m_span = 2;
+    Sounds m_sounds = Loading;
+    bool m_pedal = false, m_showLetters = false;
     double m_volume = .8, m_room = .5;
     QString m_chordRoot, m_chordQuality, m_chordBass, m_soundError;
     QStringList m_keyboards;

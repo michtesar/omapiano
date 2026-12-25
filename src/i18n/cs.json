@@ -3,6 +3,7 @@
   "A♭": "A♭",
   "B": "H",
   "Bass": "Basa",
+  "Bigger keys": "Větší klávesy",
   "Brass": "Žestě",
   "B♭": "B",
   "C": "C",
@@ -23,6 +24,7 @@
   "Harp": "Harfa",
   "Hold the pedal; on the organ, spin the speaker": "Držet pedál, u varhan roztočit reproduktor",
   "Louder or quieter": "Hlasitěji nebo tišeji",
+  "More keys": "Víc kláves",
   "Move by an octave": "Posunout o oktávu",
   "No sound: %1. Trying again.": "Bez zvuku: %1. Zkouším to znovu.",
   "Octave down": "O oktávu níž",
@@ -34,6 +36,7 @@
   "Pick an instrument": "Vybrat nástroj",
   "PipeWire isn't answering": "PipeWire neodpovídá",
   "Play louder": "Hrát hlasitěji",
+  "Play with your fingers. The nearer the front edge, the louder.": "Hraj prsty. Čím blíž k přednímu okraji klávesy, tím hlasitěji.",
   "Play, black keys in the rows above": "Hraní, černé klávesy jsou o řadu výš",
   "Quit": "Konec",
   "Record": "Nahrát",
@@ -46,7 +49,8 @@
   "Start or stop recording": "Spustit nebo zastavit nahrávání",
   "Stop every sound": "Utišit všechno",
   "Strings": "Smyčce",
-  "Touch the keys, or play the two rows of letters on your keyboard.": "Hraj prsty na klávesách, nebo na dvou řadách písmen na klávesnici.",
+  "The concert piano isn't installed, so a simpler one plays. Run bin/get-piano to add it.": "Koncertní křídlo není nainstalované, hraje jednodušší klavír. Doplní ho bin/get-piano.",
+  "This instrument has no recordings. Install the package soundfont-fluid.": "Tomuhle nástroji chybí nahrávky. Nainstaluj balíček soundfont-fluid.",
   "Vibraphone": "Vibrafon",
   "Volume": "Hlasitost"
 }

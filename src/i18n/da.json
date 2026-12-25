@@ -3,6 +3,7 @@
   "A♭": "A♭",
   "B": "H",
   "Bass": "Bas",
+  "Bigger keys": "Større tangenter",
   "Brass": "Messing",
   "B♭": "B",
   "C": "C",
@@ -23,6 +24,7 @@
   "Harp": "Harpe",
   "Hold the pedal; on the organ, spin the speaker": "Hold pedalen; på orglet drejer højttaleren",
   "Louder or quieter": "Højere eller lavere",
+  "More keys": "Flere tangenter",
   "Move by an octave": "Flyt en oktav",
   "No sound: %1. Trying again.": "Ingen lyd: %1. Prøver igen.",
   "Octave down": "En oktav ned",
@@ -34,6 +36,7 @@
   "Pick an instrument": "Vælg et instrument",
   "PipeWire isn't answering": "PipeWire svarer ikke",
   "Play louder": "Spil kraftigere",
+  "Play with your fingers. The nearer the front edge, the louder.": "Spil med fingrene. Jo tættere på forkanten, jo kraftigere.",
   "Play, black keys in the rows above": "Spil, sorte tangenter i rækkerne over",
   "Quit": "Afslut",
   "Record": "Optag",
@@ -46,7 +49,8 @@
   "Start or stop recording": "Start eller stop optagelse",
   "Stop every sound": "Stop al lyd",
   "Strings": "Strygere",
-  "Touch the keys, or play the two rows of letters on your keyboard.": "Rør tangenterne, eller spil på tastaturets to rækker bogstaver.",
+  "The concert piano isn't installed, so a simpler one plays. Run bin/get-piano to add it.": "Koncertflyglet er ikke installeret, så et enklere klaver spiller. Kør bin/get-piano for at tilføje det.",
+  "This instrument has no recordings. Install the package soundfont-fluid.": "Instrumentet mangler optagelser. Installer pakken soundfont-fluid.",
   "Vibraphone": "Vibrafon",
   "Volume": "Lydstyrke"
 }

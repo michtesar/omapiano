@@ -10,11 +10,11 @@ Backend::Backend(Engine &engine, Recorder &recorder, const QString &settingsFile
     : QObject(parent), m_engine(engine), m_recorder(recorder), m_settings(settingsFile, QSettings::IniFormat),
       m_musicFolder(musicFolder) {
     m_instrument = std::clamp(m_settings.value("instrument", 0).toInt(), 0, kInstruments - 1);
-    m_octave = std::clamp(m_settings.value("octave", 3).toInt(), kLowestOctave, kHighestOctave);
-    m_span = std::clamp(m_settings.value("span", 4).toInt(), kNarrowest, kWidest);
+    m_octave = std::clamp(m_settings.value("octave", 4).toInt(), kLowestOctave, kHighestOctave);
+    m_span = std::clamp(m_settings.value("keys/octaves", 2).toInt(), kNarrowest, kWidest);
     m_volume = std::clamp(m_settings.value("volume", .8).toDouble(), 0., 1.);
     m_room = std::clamp(m_settings.value("room", .5).toDouble(), 0., 1.);
-    m_showLetters = m_settings.value("letters", true).toBool();
+    m_showLetters = m_settings.value("keys/letters", false).toBool();
     m_typing.setLearned(m_settings.value("layout").toStringList());
     post(SoundEvent::Select, 0, m_instrument);
     post(SoundEvent::Volume, 0, m_volume);
@@ -53,10 +53,10 @@ Backend::~Backend() {
 void Backend::save() {
     m_settings.setValue("instrument", m_instrument);
     m_settings.setValue("octave", m_octave);
-    m_settings.setValue("span", m_span);
+    m_settings.setValue("keys/octaves", m_span);
     m_settings.setValue("volume", m_volume);
     m_settings.setValue("room", m_room);
-    m_settings.setValue("letters", m_showLetters);
+    m_settings.setValue("keys/letters", m_showLetters);
     m_settings.setValue("layout", m_typing.learned());
 }
 
@@ -292,6 +292,11 @@ void Backend::setSoundError(const QString &error) {
         return;
     m_soundError = error;
     emit soundErrorChanged();
+}
+
+void Backend::setSounds(const Engine::Loaded &loaded) {
+    m_sounds = loaded.grand ? (loaded.others ? All : OnlyGrand) : loaded.others ? NoGrand : None;
+    emit soundsChanged();
 }
 
 void Backend::retranslate() {

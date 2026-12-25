@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+
+# Downloads the Salamander Grand Piano (296 MB), shrinks it to what fits
+# comfortably in memory, and puts it where Omapiano looks for it. Does nothing
+# if it is there already.
+root="$(cd "$(dirname "$0")/.." && pwd)"
+target="${XDG_DATA_HOME:-$HOME/.local/share}/omapiano/piano.sf2"
+name="SalamanderGrandPiano-SF2-V3+20200602"
+sum=15edb061d7ba60d58332f72dba8f8ce40988048cc703f935e6320f37d650e213
+
+if [[ -f $target ]]; then
+  echo "The piano is already in $target"
+  exit
+fi
+[[ -x $root/build/slim-piano ]] || "$root/bin/build"
+mkdir -p "$(dirname "$target")"
+# Beside the target, since /tmp is often in memory and this needs 2 GB.
+work="$(mktemp -d "$(dirname "$target")/download.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+
+echo "Downloading the piano, 296 MB"
+curl -fL --retry 3 --progress-bar -o "$work/piano.tar.xz" \
+  "https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/$name.tar.xz"
+echo "$sum  $work/piano.tar.xz" | sha256sum --check --quiet
+tar -xf "$work/piano.tar.xz" -C "$work"
+"$root/build/slim-piano" "$work/$name/SalamanderGrandPiano-V3+20200602.sf2" "$work/piano.sf2"
+mv "$work/piano.sf2" "$target"

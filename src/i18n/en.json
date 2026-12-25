@@ -3,6 +3,7 @@
   "A♭": "A♭",
   "B": "B",
   "Bass": "Bass",
+  "Bigger keys": "Bigger keys",
   "Brass": "Brass",
   "B♭": "B♭",
   "C": "C",
@@ -23,6 +24,7 @@
   "Harp": "Harp",
   "Hold the pedal; on the organ, spin the speaker": "Hold the pedal; on the organ, spin the speaker",
   "Louder or quieter": "Louder or quieter",
+  "More keys": "More keys",
   "Move by an octave": "Move by an octave",
   "No sound: %1. Trying again.": "No sound: %1. Trying again.",
   "Octave down": "Octave down",
@@ -34,6 +36,7 @@
   "Pick an instrument": "Pick an instrument",
   "PipeWire isn't answering": "PipeWire isn't answering",
   "Play louder": "Play louder",
+  "Play with your fingers. The nearer the front edge, the louder.": "Play with your fingers. The nearer the front edge, the louder.",
   "Play, black keys in the rows above": "Play, black keys in the rows above",
   "Quit": "Quit",
   "Record": "Record",
@@ -46,7 +49,8 @@
   "Start or stop recording": "Start or stop recording",
   "Stop every sound": "Stop every sound",
   "Strings": "Strings",
-  "Touch the keys, or play the two rows of letters on your keyboard.": "Touch the keys, or play the two rows of letters on your keyboard.",
+  "The concert piano isn't installed, so a simpler one plays. Run bin/get-piano to add it.": "The concert piano isn't installed, so a simpler one plays. Run bin/get-piano to add it.",
+  "This instrument has no recordings. Install the package soundfont-fluid.": "This instrument has no recordings. Install the package soundfont-fluid.",
   "Vibraphone": "Vibraphone",
   "Volume": "Volume"
 }

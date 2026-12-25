@@ -3,15 +3,28 @@
 #include <vector>
 
 #include "engine.h"
+#include "sounds.h"
 
 namespace {
 
+// Reading the recordings takes half a second, so all tests share one engine
+// and each starts by emptying it.
 class Player {
 public:
-    explicit Player(Instrument instrument) {
+    explicit Player(Instrument instrument) : engine(shared()) {
+        post(SoundEvent::Silence);
+        post(SoundEvent::Pedal, 0, 0);
+        post(SoundEvent::Volume, 0, .8f);
         post(SoundEvent::Select, 0, float(instrument));
         post(SoundEvent::Room, 0, 0); // dry, to measure the instrument and not the hall
-        play(.4);
+        for (int i = 0; i < 100 && (i < 4 || !engine.resting()); ++i)
+            play(.1);
+    }
+    static Engine &shared() {
+        static Engine engine;
+        static const Engine::Loaded once = engine.load(sounds::grand(), sounds::others());
+        loaded = once;
+        return engine;
     }
     void post(SoundEvent::Type type, int note = 0, float value = 0) { engine.post(Engine::Window, {type, uint8_t(note), value}); }
     std::vector<float> play(double seconds) {
@@ -21,7 +34,8 @@ public:
             engine.render(sound.data() + at, int(std::min<size_t>(111, (sound.size() - at) / 2)));
         return sound;
     }
-    Engine engine;
+    Engine &engine;
+    static inline Engine::Loaded loaded;
 };
 
 double loudness(const std::vector<float> &sound) {
@@ -61,6 +75,30 @@ class EngineTests : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase() {
+        QVERIFY2(Player(Instrument::Harp).loaded.others, "these tests play the recordings in soundfont-fluid");
+    }
+
+    void withoutRecordingsThereIsSilence() {
+        Engine engine;
+        const auto loaded = engine.load("/nowhere.sf2", "/dev/null");
+        QVERIFY(!loaded.grand && !loaded.others);
+        engine.post(Engine::Window, {SoundEvent::NoteOn, 60, .8f});
+        engine.post(Engine::Window, {SoundEvent::NoteOff, 60, 0});
+        std::vector<float> sound(9600);
+        engine.render(sound.data(), 4800);
+        QCOMPARE(peak(sound), 0.f);
+    }
+
+    void playingBeforeLoadingIsHarmless() {
+        Engine engine;
+        for (auto type : {SoundEvent::NoteOn, SoundEvent::Pedal, SoundEvent::NoteOff, SoundEvent::Silence})
+            engine.post(Engine::Window, {type, 60, 1.f});
+        std::vector<float> sound(960);
+        engine.render(sound.data(), 480);
+        QCOMPARE(peak(sound), 0.f);
+    }
+
     void everyInstrument_data() {
         QTest::addColumn<int>("which");
         static const char *names[] = {"piano", "electric piano", "organ", "guitar", "harp", "bass", "strings", "brass", "flute", "vibraphone"};
@@ -76,13 +114,13 @@ private slots:
         for (int note = kLowestNote; note <= kHighestNote; note += 3) {
             player.post(SoundEvent::NoteOn, note, .8f);
             const auto sound = player.play(.25);
-            QVERIFY2(loudness(sound) > .002, qPrintable(QString("note %1 is silent").arg(note)));
+            QVERIFY2(loudness(sound) > .0004, qPrintable(QString("note %1 is silent").arg(note)));
             QVERIFY2(peak(sound) <= .85f, qPrintable(QString("note %1 is too loud").arg(note)));
             player.post(SoundEvent::NoteOff, note);
         }
         // Everything dies away by itself once the keys are up. The top strings
         // of a piano and those of a harp take the longest.
-        player.play(4);
+        player.play(12);
         QCOMPARE(player.engine.voices(), 0);
         QVERIFY(player.engine.resting());
         QCOMPARE(peak(player.play(.1)), 0.f);
@@ -101,14 +139,14 @@ private slots:
             // Look a third of a semitone to either side for the peak.
             double best = 0, bestCents = 0;
             for (double cents = -36; cents <= 36; cents += 2) {
-                const double s = strength(sound, dsp::noteFrequency(note) * std::exp2(cents / 1200));
+                const double s = strength(sound, (440 * std::exp2((note - 69) / 12.)) * std::exp2(cents / 1200));
                 if (s > best) {
                     best = s;
                     bestCents = cents;
                 }
             }
-            // Vibrato and a section's spread smear the sustained ones.
-            const double allowed = which == int(Instrument::Strings) || which == int(Instrument::Organ) ? 12 : 8;
+            // Real instruments aren't tuned to the cent, and vibrato smears them.
+            const double allowed = 16;
             QVERIFY2(std::abs(bestCents) <= allowed, qPrintable(QString("note %1 is %2 cents off").arg(note).arg(bestCents)));
         }
     }
@@ -149,7 +187,7 @@ private slots:
                 for (int note = kLowestNote; note <= kHighestNote; ++note)
                     player.post(SoundEvent::NoteOn, note, 1);
                 QVERIFY(peak(player.play(.05)) <= .85f);
-                QVERIFY(player.engine.voices() <= 64);
+                QVERIFY(player.engine.voices() <= 192);
             }
             player.post(SoundEvent::Silence);
             player.play(.02);
@@ -164,7 +202,7 @@ private slots:
         player.post(SoundEvent::Select, 0, float(Instrument::Piano));
         QVERIFY(loudness(player.play(.3)) > .01);
         player.post(SoundEvent::NoteOff, 60);
-        player.play(3);
+        player.play(8);
         QVERIFY(player.engine.resting());
     }
 
