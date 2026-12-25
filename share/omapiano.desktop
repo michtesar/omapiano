@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Omapiano
+Comment=Play the piano and nine other instruments
+Comment[cs]=Klavír a devět dalších nástrojů
+Comment[da]=Spil klaver og ni andre instrumenter
+Exec=omapiano
+Icon=omapiano
+Terminal=false
+Categories=AudioVideo;Audio;Music;
+Keywords=piano;keyboard;synth;midi;music;
+StartupWMClass=omapiano

@@ -1,0 +1,14 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="Main.qml">Main.qml</file>
+        <file alias="InstrumentStrip.qml">InstrumentStrip.qml</file>
+        <file alias="Trails.qml">Trails.qml</file>
+        <file alias="ChordName.qml">ChordName.qml</file>
+        <file alias="Controls.qml">Controls.qml</file>
+        <file alias="Piano.qml">Piano.qml</file>
+        <file alias="omapiano.svg">../share/omapiano.svg</file>
+        <file alias="i18n/en.json">i18n/en.json</file>
+        <file alias="i18n/cs.json">i18n/cs.json</file>
+        <file alias="i18n/da.json">i18n/da.json</file>
+    </qresource>
+</RCC>

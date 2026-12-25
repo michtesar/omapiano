@@ -1,0 +1,134 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+
+// The octave, the pedal, the sliders and the recorder.
+Item {
+    id: controls
+    signal helpRequested()
+
+    // Everything here is at least 44 px high, for fingers.
+    component Press: AbstractButton {
+        id: press
+        property bool lit: false
+        property color tint: win.hue
+        implicitHeight: 44
+        implicitWidth: Math.max(44, caption.implicitWidth + 28)
+        focusPolicy: Qt.NoFocus
+        opacity: enabled ? 1 : .35
+        background: Rectangle {
+            anchors.fill: parent
+            anchors.margins: 4
+            radius: theme.radius
+            color: press.lit ? press.tint : press.pressed ? win.mix(theme.background, theme.foreground, .16)
+                 : press.hovered ? win.mix(theme.background, theme.foreground, .08) : "transparent"
+            border.color: press.lit ? press.tint : win.mix(theme.background, theme.foreground, .22)
+        }
+        contentItem: Label {
+            id: caption
+            text: press.text
+            font.pixelSize: 14
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: press.lit ? (win.brightness(press.tint) > .45 ? "black" : "white") : theme.foreground
+        }
+    }
+
+    component Fader: RowLayout {
+        id: fader
+        property alias text: name.text
+        property alias value: slider.value
+        signal moved(value: real)
+        spacing: 2
+        Label { id: name; color: win.soft; font.pixelSize: 14 }
+        Slider {
+            id: slider
+            Layout.fillWidth: true
+            Layout.preferredWidth: 120
+            Layout.minimumWidth: 70
+            Layout.preferredHeight: 44
+            focusPolicy: Qt.NoFocus
+            Material.accent: win.hue
+            onMoved: fader.moved(value)
+        }
+    }
+
+    RowLayout {
+        anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+        spacing: 6
+
+        Press {
+            objectName: "octaveDown"
+            text: "‹"
+            enabled: backend.octave > 1
+            Accessible.name: qsTr("Octave down")
+            onClicked: backend.octave--
+        }
+        Label {
+            objectName: "octave"
+            Layout.preferredWidth: 76
+            horizontalAlignment: Text.AlignHCenter
+            text: "C" + backend.octave + " – G" + (backend.octave + 2)
+            font.pixelSize: 14
+            color: win.soft
+        }
+        Press {
+            objectName: "octaveUp"
+            text: "›"
+            enabled: backend.octave < 5
+            Accessible.name: qsTr("Octave up")
+            onClicked: backend.octave++
+        }
+        Item { Layout.preferredWidth: 6 }
+        Press {
+            objectName: "pedal"
+            text: backend.rotary ? qsTr("Rotary") : qsTr("Pedal")
+            lit: backend.pedal
+            onClicked: backend.pedal = !backend.pedal
+        }
+
+        Label {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            leftPadding: 12
+            rightPadding: 12
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            text: backend.keyboards
+            font.pixelSize: 14
+            color: win.soft
+        }
+
+        Fader {
+            objectName: "room"
+            Layout.maximumWidth: 190
+            text: qsTr("Room")
+            value: backend.room
+            onMoved: value => backend.room = value
+        }
+        Item { Layout.preferredWidth: 6 }
+        Fader {
+            objectName: "volume"
+            Layout.maximumWidth: 200
+            text: qsTr("Volume")
+            value: backend.volume
+            onMoved: value => backend.volume = value
+        }
+        Item { Layout.preferredWidth: 6 }
+        Press {
+            objectName: "record"
+            readonly property int seconds: backend.recordedSeconds
+            tint: theme.colors.red
+            lit: backend.recording
+            text: backend.recording ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") : qsTr("Record")
+            onClicked: backend.toggleRecording()
+        }
+        Press {
+            objectName: "helpButton"
+            text: "?"
+            Accessible.name: qsTr("Show or hide the shortcuts")
+            onClicked: controls.helpRequested()
+        }
+    }
+}
