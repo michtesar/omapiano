@@ -18,7 +18,7 @@ sudo pacman -S --needed base-devel cmake qt6-base qt6-declarative qt6-svg qt6-wa
 git clone https://github.com/michtesar/omapiano && cd omapiano && bin/build && cmake --install build --prefix ~/.local
 ```
 
-Omapiano then shows up in the app launcher. To remove it, run `xargs rm < build/install_manifest.txt` in the same folder.
+Omapiano then shows up in the app launcher. To remove it, run `xargs rm < build/install_manifest.txt` in the same folder. If you have [just](https://just.systems), `just install` and `just uninstall` do the same.
 
 ## Playing
 
@@ -60,7 +60,7 @@ If a chord is missing a note when you play it on the computer's keyboard, try ot
 
 ## Working on it
 
-`bin/build` builds and `bin/test` runs the tests. [Development](docs/development.md) describes the code and the tool for working on sounds.
+`just run` builds and starts it, `just test` runs the tests, and `just` alone lists the other commands. Without just, use `bin/build` and `bin/test`. [Development](docs/development.md) describes the code and the tool for working on sounds.
 
 ## Licence
 
